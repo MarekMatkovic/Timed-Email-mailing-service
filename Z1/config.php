@@ -21,13 +21,4 @@ function connectDB($hostname, $database, $username, $password){
         return null;
     }
 }
-//Pripojenie pomocou MySQLi Object-oriented
-function connectMysqli($hostname, $database, $username, $password){
-    $conn= new mysqli($hostname, $username, $password, $database);
-    if($conn->connect_error){
-        return null;
-    }
-    echo "Connected successfully";
-    return $conn;
-}
 
