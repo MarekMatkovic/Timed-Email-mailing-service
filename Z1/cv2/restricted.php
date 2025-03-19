@@ -1,5 +1,4 @@
 <?php
-
 session_start();
 if (!isset($_SESSION["loggedin"]) || $_SESSION["loggedin"] !== true) {
     header("Location: login.php");
@@ -45,6 +44,7 @@ foreach ($result as &$row) {
     }
     $user_id = $row['id'];
 }
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_name'])) {
     $new_firstname = trim($_POST['firstname']);
     $new_lastname = trim($_POST['lastname']);
@@ -55,6 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_name'])) {
     $update_stmt->execute([':fullname' => $new_fullname, ':id' => $user_id]);
 
     $_SESSION['fullname'] = $new_fullname;
+
+    // Set success message in session
+    $_SESSION['success_message'] = 'Meno sa úspešne zmenilo!';
     header("Location: restricted.php");
     exit;
 }
@@ -62,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_name'])) {
 $logins = [];
 if (!empty($result)) {
     $userId = $result[0]['id'];
-    $sqlLogins = "SELECT user_id, login_type, login_time FROM users_login WHERE user_id = :id";
+    $sqlLogins = "SELECT user_id, login_type, login_time FROM users_login WHERE user_id = :id ORDER BY login_time DESC LIMIT 10";
     $stmtLogins = $pdo->prepare($sqlLogins);
     $stmtLogins->execute([':id' => $userId]);
     $logins = $stmtLogins->fetchAll(PDO::FETCH_ASSOC);
@@ -109,6 +112,15 @@ if (!empty($result)) {
 </nav>
 <div class="container">
     <h1>Zabezpečená stránka</h1>
+
+    <!-- Display success message if it is set in the session -->
+    <?php if (isset($_SESSION['success_message'])): ?>
+        <div class="alert alert-success">
+            <?php echo $_SESSION['success_message']; ?>
+        </div>
+        <?php unset($_SESSION['success_message']); // Clear the message after displaying it ?>
+    <?php endif; ?>
+
     <form action="" method="post" class="mb-3">
         <label for="firstname">Nové meno:</label>
         <input type="text" class="form-control" id="firstname" name="firstname" value="<?php echo htmlspecialchars($result[0]['meno'] ?? ''); ?>">

@@ -12,7 +12,6 @@ $username = $_SESSION['fullname'] ?? '';
 $yearFilter = !empty($_GET['year']) ? $_GET['year'] : null;
 $categoryFilter = !empty($_GET['category']) ? $_GET['category'] : null;
 
-
 $sql = "SELECT 
             l.fullname,
             l.organization,
@@ -38,13 +37,15 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute(['year' => $yearFilter, 'category' => $categoryFilter]);
 $laureates = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Save the laureates data to a JSON file
+file_put_contents('laureates_data.json', json_encode($laureates));
 
 $years = $pdo->query("SELECT DISTINCT year FROM prizes ORDER BY year DESC")->fetchAll(PDO::FETCH_COLUMN);
 $categories = $pdo->query("SELECT DISTINCT category FROM prizes")->fetchAll(PDO::FETCH_COLUMN);
 ?>
+
 <!doctype html>
 <html lang="sk">
-
 <head>
     <meta charset="UTF-8">
     <title>Laureáti Nobelovej ceny</title>
@@ -56,7 +57,6 @@ $categories = $pdo->query("SELECT DISTINCT category FROM prizes")->fetchAll(PDO:
     <meta name="viewport"
           content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Login/register s 2FA</title>
     <style>
         html {
             padding-top: 0;
@@ -99,92 +99,41 @@ $categories = $pdo->query("SELECT DISTINCT category FROM prizes")->fetchAll(PDO:
     </div>
 </nav>
 <div class="content">
-<form method="GET">
-    <label for="year">Rok:</label>
-    <select name="year" id="year">
-        <option value="">Všetky</option>
-        <?php foreach ($years as $year): ?>
-            <option value="<?= htmlspecialchars($year) ?>" <?= ($year == $yearFilter ? 'selected' : '') ?>><?= htmlspecialchars($year) ?></option>
-        <?php endforeach; ?>
-    </select>
+    <form method="GET">
+        <label for="year">Rok:</label>
+        <select name="year" id="year">
+            <option value="">Všetky</option>
+            <?php foreach ($years as $year): ?>
+                <option value="<?= htmlspecialchars($year) ?>" <?= ($year == $yearFilter ? 'selected' : '') ?>><?= htmlspecialchars($year) ?></option>
+            <?php endforeach; ?>
+        </select>
 
-    <label for="category">Kategória:</label>
-    <select name="category" id="category">
-        <option value="">Všetky</option>
-        <?php foreach ($categories as $cat): ?>
-            <option value="<?= htmlspecialchars($cat) ?>" <?= ($cat == $categoryFilter ? 'selected' : '') ?>><?= htmlspecialchars($cat) ?></option>
-        <?php endforeach; ?>
-    </select>
+        <label for="category">Kategória:</label>
+        <select name="category" id="category">
+            <option value="">Všetky</option>
+            <?php foreach ($categories as $cat): ?>
+                <option value="<?= htmlspecialchars($cat) ?>" <?= ($cat == $categoryFilter ? 'selected' : '') ?>><?= htmlspecialchars($cat) ?></option>
+            <?php endforeach; ?>
+        </select>
 
-    <button type="submit">Filtrovať</button>
-</form>
+        <button type="submit">Filtrovať</button>
+    </form>
 
-<!-- Tabuľka Laureátov-->
-<table id="laureates" class="display">
-    <thead>
-    <tr>
-        <th>Meno</th>
-        <?php if (!$yearFilter): ?><th>Rok</th><?php endif; ?>
-        <th>Krajina</th>
-        <?php if (!$categoryFilter): ?><th>Kategória</th><?php endif; ?>
-    </tr>
-    </thead>
-    <tbody>
-    <?php foreach ($laureates as $row): ?>
-        <tr data-details='<?= json_encode($row) ?>'>
-            <td><?= htmlspecialchars($row['fullname'] ?? $row['organization']) ?></td>
-            <?php if (!$yearFilter): ?><td><?= htmlspecialchars($row['year'] ?? '') ?></td><?php endif; ?>
-            <td><?= htmlspecialchars($row['country_name'] ?? '') ?></td>
-            <?php if (!$categoryFilter): ?><td><?= htmlspecialchars($row['category'] ?? '') ?></td><?php endif; ?>
+    <!-- Tabuľka Laureátov-->
+    <table id="laureates" class="display">
+        <thead>
+        <tr>
+            <th>Meno</th>
+            <?php if (!$yearFilter): ?><th>Rok</th><?php endif; ?>
+            <th>Krajina</th>
+            <?php if (!$categoryFilter): ?><th>Kategória</th><?php endif; ?>
         </tr>
-    <?php endforeach; ?>
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+        <!-- Data will be populated via JavaScript -->
+        </tbody>
+    </table>
 </div>
-
-<!-- Modal pri čakaní na dáta-->
-<div class="modal fade" id="detailModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Detaily laureáta</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p id="modal-content">Loading...</p>
-            </div>
-        </div>
-    </div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    $(document).ready(function() {
-        $('#laureates').DataTable({
-            language: {url: "//cdn.datatables.net/plug-ins/1.13.8/i18n/sk.json"},
-            pageLength: 10
-        });
-        //Naplnenie modalu dátami
-        $('#laureates tbody').on('click', 'tr', function() {
-            var details = $(this).data('details');
-            var content = 'Meno / Organizácia: ' + (details.fullname || details.organization) + '<br>' +
-                'Krajina: ' + details.country_name + '<br>' +
-                'Rok: ' + details.year + '<br>' +
-                'Kategória: ' + details.category + '<br>' +
-                'Príspevok (SK): ' + (details.contribution_sk || '-') + '<br>' +
-                'Príspevok (EN): ' + (details.contribution_en || '-');
-
-            if(details.category === 'Literatúra'){
-                content += '<br>Jazyk (SK): ' + (details.language_sk || '-') + '<br>' +
-                    'Jazyk (EN): ' + (details.language_en || '-') + '<br>' +
-                    'Žáner (SK): ' + (details.genre_sk || '-') + '<br>' +
-                    'Žáner (EN): ' + (details.genre_en || '-');
-            }
-
-            $('#modal-content').html(content);
-            new bootstrap.Modal($('#detailModal')).show();
-        });
-    });
-</script>
 
 <!-- Modal s detailami laureátov-->
 <div class="modal fade" id="detailModal" tabindex="-1">
@@ -203,9 +152,54 @@ $categories = $pdo->query("SELECT DISTINCT category FROM prizes")->fetchAll(PDO:
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-</body>
+<script>
+    $(document).ready(function() {
+        // Initialize DataTable
+        $('#laureates').DataTable({
+            language: {url: "//cdn.datatables.net/plug-ins/1.13.8/i18n/sk.json"},
+            pageLength: 10
+        });
 
+        // Load the JSON data
+        $.getJSON("laureates_data.json", function(data) {
+            const tableBody = $('#laureates tbody');
+            data.forEach(function(row) {
+                const tr = $('<tr>')
+                    .data('details', row)
+                    .append(
+                        $('<td>').text(row.fullname || row.organization),
+                        (row.year ? $('<td>').text(row.year) : ''),
+                        $('<td>').text(row.country_name || ''),
+                        (row.category ? $('<td>').text(row.category) : '')
+                    );
+                tableBody.append(tr);
+            });
+
+            // Handle table row click to show details in the modal
+            $('#laureates tbody').on('click', 'tr', function() {
+                var details = $(this).data('details');
+                var content = 'Meno / Organizácia: ' + (details.fullname || details.organization) + '<br>' +
+                    'Krajina: ' + details.country_name + '<br>' +
+                    'Rok: ' + details.year + '<br>' +
+                    'Kategória: ' + details.category + '<br>' +
+                    'Príspevok (SK): ' + (details.contribution_sk || '-') + '<br>' +
+                    'Príspevok (EN): ' + (details.contribution_en || '-');
+
+                if(details.category === 'Literatúra'){
+                    content += '<br>Jazyk (SK): ' + (details.language_sk || '-') + '<br>' +
+                        'Jazyk (EN): ' + (details.language_en || '-') + '<br>' +
+                        'Žáner (SK): ' + (details.genre_sk || '-') + '<br>' +
+                        'Žáner (EN): ' + (details.genre_en || '-');
+                }
+
+                $('#modal-content').html(content);
+                new bootstrap.Modal($('#detailModal')).show();
+            });
+        });
+    });
+</script>
+
+</body>
 </html>
 <?php
 $pdo = null;
