@@ -127,17 +127,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <form action="<?php echo htmlspecialchars($_SERVER['PHP_SELF']); ?>" method="post">
                         <div class="mb-3">
                             <label for="firstname" class="form-label">Meno</label>
-                            <input type="text" name="firstname" id="firstname" v-model="state.firstname" class="form-control" placeholder="napr. John">
+                            <input type="text" name="firstname" id="firstname" v-model="state.firstname" class="form-control" placeholder="Janko">
                             <div class="text-danger" v-if="state.errors.firstname">{{ state.errors.firstname }}</div>
                         </div>
                         <div class="mb-3">
                             <label for="lastname" class="form-label">Priezvisko</label>
-                            <input type="text" name="lastname" id="lastname" v-model="state.lastname" class="form-control" placeholder="napr. Doe">
+                            <input type="text" name="lastname" id="lastname" v-model="state.lastname" class="form-control" placeholder="Hraško">
                             <div class="text-danger" v-if="state.errors.lastname">{{ state.errors.lastname }}</div>
                         </div>
                         <div class="mb-3">
                             <label for="email" class="form-label">E-mail</label>
-                            <input type="email" name="email" id="email" v-model="state.email" class="form-control" placeholder="johndoe@example.com">
+                            <input type="email" name="email" id="email" v-model="state.email" class="form-control" placeholder="jankohrasko@example.com">
                             <div class="text-danger" v-if="state.errors.email">{{ state.errors.email }}</div>
                         </div>
                         <div class="mb-3">
